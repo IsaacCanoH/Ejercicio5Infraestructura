@@ -1,0 +1,85 @@
+name: Pruebas de rendimiento
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rendimiento-render
+  cancel-in-progress: false
+
+jobs:
+  rendimiento:
+    name: Ejecutar pruebas base y carga
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v7
+
+      - name: Preparar herramientas y comprobar servicios
+        id: preparar
+        run: |
+          mkdir -p resultados-rendimiento
+
+          docker pull grafana/k6:2.4.0
+
+          for url in \
+            "https://ejercicio5myapigestor-1rp1.onrender.com/actuator/health" \
+            "https://ejercicio5cliente-rs8m.onrender.com/actuator/health"; do
+            curl --fail --silent --show-error \
+              --connect-timeout 10 \
+              --max-time 20 \
+              --retry 6 \
+              --retry-delay 10 \
+              --retry-all-errors \
+              --output /dev/null \
+              "$url"
+          done
+
+      - name: Ejecutar prueba base
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/rendimiento:/pruebas:ro" \
+            -v "$GITHUB_WORKSPACE/resultados-rendimiento:/resultados" \
+            grafana/k6:2.4.0 run \
+            -e PERFIL=base \
+            --summary-export=/resultados/resultado-base.json \
+            /pruebas/prueba-carga.js \
+            2>&1 | tee resultados-rendimiento/resultado-base.txt
+
+      - name: Ejecutar prueba de carga
+        if: ${{ !cancelled() && steps.preparar.outcome == 'success' }}
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE/rendimiento:/pruebas:ro" \
+            -v "$GITHUB_WORKSPACE/resultados-rendimiento:/resultados" \
+            grafana/k6:2.4.0 run \
+            -e PERFIL=carga \
+            --summary-export=/resultados/resultado-carga.json \
+            /pruebas/prueba-carga.js \
+            2>&1 | tee resultados-rendimiento/resultado-carga.txt
+
+      - name: Guardar resultados
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rendimiento-${{ github.run_id }}-${{ github.run_attempt }}
+          path: resultados-rendimiento/
+          if-no-files-found: warn
+          retention-days: 7
