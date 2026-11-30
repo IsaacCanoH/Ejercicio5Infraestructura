@@ -2,37 +2,37 @@ name: CI Infraestructura
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  validar:
-    name: Validar Docker Compose
+  validar_cloud:
+    name: Validar infraestructura cloud
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-
-    env:
-      DB_USERNAME: gestor_ci
-      DB_PASSWORD: clave_ci_temporal
-      MONITORING_USERNAME: monitor_ci
-      MONITORING_PASSWORD: monitoreo_ci_temporal
-      GRAFANA_ADMIN_PASSWORD: grafana_ci_temporal
 
     steps:
       - name: Obtener codigo
         uses: actions/checkout@v7
 
-      - name: Mostrar version de Docker Compose
-        run: docker compose version
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
-      - name: Validar configuracion de Compose
-        run: docker compose -f docker-compose.yml config --quiet
-      
-      - name: Validar escenarios de rendimiento
+      - name: Instalar herramientas de validacion
+        run: python -m pip install --disable-pip-version-check -r scripts/requirements-ci.txt
+
+      - name: Validar Blueprint con el esquema oficial de Render
+        run: python scripts/validar_render.py
+
+      - name: Validar perfiles de rendimiento
+        shell: bash
         run: |
           for perfil in base carga; do
             docker run --rm \
@@ -40,3 +40,18 @@ jobs:
               grafana/k6:2.4.0 inspect --execution-requirements \
               -e "PERFIL=$perfil" /pruebas/prueba-carga.js
           done
+
+  # Nombre requerido por la proteccion actual de main.
+  # Este check certifica el resultado de la validacion cloud.
+  validar:
+    name: Validar Docker Compose
+    needs: validar_cloud
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Comprobar resultado de la validacion cloud
+        shell: bash
+        env:
+          RESULTADO_CLOUD: ${{ needs.validar_cloud.result }}
+        run: test "$RESULTADO_CLOUD" = "success"

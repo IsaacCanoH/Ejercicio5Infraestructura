@@ -1,3 +1,4 @@
 .env
 .env.*
-!.env.examplec
+__pycache__/
+resultados-rendimiento/

@@ -1,299 +1,172 @@
-# Infraestructura del circuito DevOps
+# Circuito DevOps en la nube
 
-Configuración Docker Compose del administrador de proyectos:
-cliente Spring Boot, API Spring Boot y PostgreSQL 18.
+Infraestructura y automatización del gestor de proyectos. El cliente, la API y PostgreSQL se ejecutan en Render. GitHub Actions realiza las validaciones y las pruebas de rendimiento; Grafana Cloud recoge las métricas, las trazas y evalúa las alertas. La operación del circuito no requiere mantener una computadora encendida.
 
 ## Componentes
 
-| Componente | Servicio Compose | Acceso desde el equipo |
+| Componente | Servicio | Acceso |
 |---|---|---|
-| Cliente | cliente | http://localhost:8082 |
-| API | api | http://localhost:8081 |
-| PostgreSQL | postgres | 127.0.0.1:5433 |
+| Cliente Spring Boot | Render | [Abrir aplicación](https://ejercicio5cliente-rs8m.onrender.com/login) |
+| API Spring Boot | Render | [Consultar salud](https://ejercicio5myapigestor-1rp1.onrender.com/actuator/health) |
+| PostgreSQL 18 | Render, recurso `gestor-postgres` | Conexión de la API mediante JDBC con TLS |
+| CI y pruebas de rendimiento | GitHub Actions | [Workflows y reportes](https://github.com/IsaacCanoH/Ejercicio5Infraestructura/actions) |
+| Métricas, tablero, alertas y trazas | Grafana Cloud | Stack del proyecto |
 
-La base de datos se llama `dbgestor`.
+[Diagrama editable](diagramas/arquitectura-cloud.drawio) · [Ver diagrama](diagramas/arquitectura-cloud.png)
 
-## Organización
+## Repositorios
 
-Los repositorios deben estar al mismo nivel:
+- [Cliente](https://github.com/IsaacCanoH/Ejercicio5Cliente): interfaz, integración con la API, pruebas y Dockerfile.
+- [API](https://github.com/IsaacCanoH/Ejercicio5MyAPIGestor): operaciones del gestor, acceso a PostgreSQL, pruebas y Dockerfile.
+- [Infraestructura](https://github.com/IsaacCanoH/Ejercicio5Infraestructura): Blueprint, workflows, pruebas de k6 y evidencias.
 
-- Ejercicio5Cliente
-- Ejercicio5MyAPIGestor
-- infraestructura
+## Flujo del circuito
 
-Compose construye las imágenes usando los Dockerfile del cliente y la API.
+1. Los cambios se suben a una rama y se revisan mediante un pull request.
+2. En los repositorios de las aplicaciones, GitHub Actions compila, ejecuta las pruebas, genera Surefire y JaCoCo y comprueba la construcción Docker. CodeQL realiza el análisis SAST.
+3. Render despliega las aplicaciones desde `main` después de aprobar los checks configurados.
+4. El navegador accede al cliente por HTTPS; el cliente consulta la API y la API utiliza PostgreSQL.
+5. Grafana Cloud recoge las métricas de Actuator y las trazas de OpenTelemetry. Sus reglas evalúan la disponibilidad de la recolección y notifican por correo.
+6. El workflow de rendimiento ejecuta los perfiles base y carga contra los servicios publicados y conserva los resultados descargables.
 
-## Configuración
+## Infraestructura como Código
 
-Crear un archivo `.env` tomando `.env.example` como referencia y definir:
+[`render.yaml`](render.yaml) define los dos servicios web y PostgreSQL mediante Render Blueprints. Conserva los Dockerfiles de cada aplicación, la región Oregon, los planes configurados y `autoDeployTrigger: checksPass`.
 
-- DB_USERNAME
-- DB_PASSWORD
-- MONITORING_USERNAME
-- MONITORING_PASSWORD
-- GRAFANA_ADMIN_PASSWORD
+Para reproducir la configuración:
 
-Las credenciales reales quedan excluidas de Git.
+1. Crear un Blueprint en Render vinculado a este repositorio, rama `main`, archivo `render.yaml`.
+2. Si se utilizan los recursos existentes, comprobar su asociación antes de sincronizar. Para una instalación nueva, revisar los recursos y planes que propone Render.
+3. Proporcionar en Render las variables privadas declaradas con `sync: false`:
 
-PostgreSQL conserva sus datos en el volumen `postgres_data`.
-Los puertos publicados están limitados a `127.0.0.1`.
+| Variable | Uso |
+|---|---|
+| `API_BASE_URL` | URL HTTPS de la API utilizada por el cliente. |
+| `DB_URL` | URL JDBC de PostgreSQL con TLS utilizada por la API. |
+| `MONITORING_PASSWORD` | Contraseña de Actuator de cada aplicación. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Autenticación del envío de trazas a Grafana Cloud. |
 
-## Primera instalación
+El usuario de monitoreo es `monitor`. La API obtiene `DB_USERNAME` y `DB_PASSWORD` mediante referencias al recurso PostgreSQL del Blueprint. Las contraseñas y los tokens se proporcionan en los paneles de Render y Grafana Cloud.
 
-Con los tres repositorios ubicados al mismo nivel y el archivo
-`.env` configurado, ejecutar desde infraestructura:
+4. En una base nueva y vacía, preparar el esquema con `src/test/resources/schema-ci.sql` del repositorio de la API mediante una conexión SQL autorizada. La API usa validación del esquema al arrancar; el Blueprint no ejecuta ese SQL. Conservar los datos y el esquema de una base existente.
+5. Sincronizar el Blueprint y comprobar que el cliente y la API devuelven HTTP 200 en `/actuator/health`.
+6. Abrir la aplicación y comprobar el recorrido cliente → API → PostgreSQL.
 
-```powershell
-docker compose --env-file .env config --quiet
-docker compose --env-file .env up -d --build
+La sincronización del Blueprint aplica la configuración de recursos. El despliegue de código de cada aplicación se gestiona desde su propio repositorio. Las conexiones, el tablero y las alertas de Grafana Cloud se configuran en ese servicio; no están aprovisionados por `render.yaml`.
+
+## Validación de infraestructura
+
+[`ci.yml`](.github/workflows/ci.yml) se ejecuta al subir cambios a `main` o a ramas `feature/**`, al abrir o actualizar un pull request hacia `main` y mediante **Run workflow**.
+
+- Valida `render.yaml` contra el esquema JSON oficial de Render con [`scripts/validar_render.py`](scripts/validar_render.py).
+- Revisa ambos perfiles con `k6 inspect --execution-requirements`.
+- Comprueba la configuración sin desplegar recursos ni generar carga.
+
+La protección actual de `main` exige el nombre heredado **Validar Docker Compose**. Ese check se conserva como comprobación de compatibilidad: solo aprueba cuando termina correctamente **Validar infraestructura cloud**. La protección del repositorio mantiene sus requisitos.
+
+## Métricas y tablero
+
+En Grafana Cloud, configurar dos conexiones **Metrics Endpoint** con intervalo de **60 segundos**, autenticación Basic, usuario `monitor` y la contraseña de monitoreo de la aplicación correspondiente:
+
+| `scrape_job` | Endpoint HTTPS |
+|---|---|
+| `gestor_api_render` | `https://ejercicio5myapigestor-1rp1.onrender.com/actuator/prometheus` |
+| `gestor_cliente_render` | `https://ejercicio5cliente-rs8m.onrender.com/actuator/prometheus` |
+
+El tablero **Monitoreo Gestor - API y Cliente - Cloud** utiliza la fuente de métricas terminada en `-prom`. Su variable personalizada `servicio` tiene los valores:
+
+```text
+API : gestor_api_render, Cliente : gestor_cliente_render
 ```
 
-Cuando PostgreSQL inicia con un almacenamiento vacío, ejecuta
-automáticamente el archivo de la API:
-`Ejercicio5MyAPIGestor/src/test/resources/schema-ci.sql`.
+Sus seis paneles muestran disponibilidad de la recolección, CPU del proceso, memoria heap, solicitudes acumuladas, tiempo promedio de respuesta y respuestas HTTP 5xx. El selector filtra mediante `scrape_job="$servicio"`. Las consultas HTTP excluyen Actuator y el tiempo promedio utiliza una ventana de cinco minutos; necesita solicitudes recientes para mostrar datos.
 
-Este archivo crea las cinco tablas, la secuencia de identificadores
-y los dos índices. No es necesario crear las tablas con TablePlus.
+Para comprobar la recepción, abrir Explore y consultar:
 
-La API valida que la estructura sea compatible al arrancar.
-
-La inicialización automática se ejecuta únicamente cuando el
-almacenamiento está vacío. En una instalación existente se
-conservan los datos y el esquema no se vuelve a ejecutar.
-
-Comprobar el estado de los servicios:
-
-```powershell
-docker compose --env-file .env ps
+```promql
+metrics_endpoint_export_response_success{
+  scrape_job=~"gestor_api_render|gestor_cliente_render"
+}
 ```
 
-Accesos de la instalación normal:
+El valor `1` indica una recolección correcta y `0` una recolección fallida. La revisión funcional de la aplicación se complementa con sus rutas de salud y las pruebas de k6.
 
-- Cliente: http://localhost:8082/login
-- Estado de la API: http://localhost:8081/actuator/health
-- Estado del cliente: http://localhost:8082/actuator/health
+## Alertas en Grafana Cloud
 
-En una instalación nueva, registrar un usuario desde
-http://localhost:8082/register antes de iniciar sesión.
+Crear reglas **Grafana-managed** en la carpeta `Gestor DevOps`, grupo `gestor-cloud`, con evaluación cada **1 minuto**, período pendiente de **2 minutos**, consulta **Instant** y condición **IS BELOW 0.5**:
 
-## Comunicación
+| Regla | Consulta |
+|---|---|
+| `MetricasAPINoDisponibles` | `min(metrics_endpoint_export_response_success{scrape_job="gestor_api_render"})` |
+| `MetricasClienteNoDisponibles` | `min(metrics_endpoint_export_response_success{scrape_job="gestor_cliente_render"})` |
 
-El navegador accede al cliente por el puerto 8082.
+Configurar **No data** y **Error or timeout** como `Alerting`, y **Keep firing for** como `None`. Asociar ambas reglas al contacto de correo **gestor-correo** y habilitar el aviso de resolución.
 
-El cliente consulta la API usando `API_BASE_URL=http://api:8081`.
+La prueba controlada consiste en multiplicar temporalmente la consulta por `0`, guardar, esperar **Pending → Firing** y comprobar el correo. Después se restaura la consulta original y se verifica el estado Normal y la notificación de resolución. El envío tiene sus propios tiempos de espera; recibir el correo es parte de la comprobación. Esta simulación valida la regla y su notificación, sin representar una caída real de la aplicación.
 
-La API utiliza `jdbc:postgresql://postgres:5432/dbgestor`.
+## Registros y trazas
 
-## Operación
+Los registros de las aplicaciones se consultan en **Logs** de cada servicio de Render. Las trazas se consultan en la fuente Tempo de Grafana Cloud.
 
-Consultar estado:
+Los Dockerfiles incluyen OpenTelemetry Java Agent 2.34.0. El Blueprint activa el agente, utiliza OTLP mediante HTTP/protobuf sobre HTTPS y define estos nombres:
 
-```powershell
-docker compose --env-file .env ps
-```
+- `gestor-cliente-render`
+- `gestor-api-render`
 
-Consultar logs:
+Para recibir trazas, configurar una política de acceso de Grafana Cloud con permiso `traces:write` y proporcionar sus cabeceras de autenticación en `OTEL_EXPORTER_OTLP_HEADERS` de ambos servicios. El agente mantiene desactivada la exportación de métricas y logs: las métricas se recogen mediante Metrics Endpoint y los registros se consultan en Render.
 
-```powershell
-docker compose --env-file .env logs --tail 50 postgres api cliente
-```
-
-Detener los servicios conservando los datos:
-
-```powershell
-docker compose --env-file .env stop
-```
-
-## Validación
-
-- Datos importados desde MariaDB conservando sus identificadores.
-- 156 pruebas de la API aprobadas con PostgreSQL.
-- CI de la API aprobado con PostgreSQL.
-- Consulta de proyectos, tareas y comentarios comprobada.
-- Comunicación cliente → API → PostgreSQL comprobada en Docker.
-
-El CI de infraestructura valida la configuración de Compose.
-
-## Monitoreo
-
-Prometheus y Grafana se ejecutan localmente con Docker.
-Prometheus consulta las métricas de la API y del cliente publicados
-en Render cada 30 segundos.
-
-En `.env`, configurar:
-
-- MONITORING_USERNAME: monitor.
-- MONITORING_PASSWORD: misma contraseña de monitoreo configurada
-  en ambos servicios de Render.
-- GRAFANA_ADMIN_PASSWORD: contraseña del usuario admin de Grafana.
-
-Iniciar el monitoreo:
-
-```powershell
-docker compose --env-file .env up -d prometheus grafana
-```
-
-Accesos:
-
-- [Destinos de Prometheus](http://localhost:9090/targets)
-- [Alertas de Prometheus](http://localhost:9090/alerts)
-- [Grafana](http://localhost:3000)
-
-Grafana carga automáticamente la conexión y el tablero desde
-los archivos de la carpeta `monitoreo`.
-
-El tablero “Monitoreo Gestor - API y Cliente” permite elegir
-el servicio mediante el selector Servicio. Los seis paneles muestran
-estado, CPU, memoria heap, solicitudes, tiempo promedio de respuesta
-y errores HTTP 5xx del servicio seleccionado.
-
-Las alertas MetricasAPINoDisponibles y MetricasClienteNoDisponibles
-se activan si la consulta de métricas del servicio correspondiente
-falla durante dos minutos. Sus estados se consultan en Prometheus.
-
-La recolección requiere que el equipo y Docker permanezcan encendidos.
-
-## Pruebas de rendimiento
-
-Se utiliza k6 2.4.0 mediante Docker para medir dos operaciones:
-
-- API: POST /buscarProyectos.
-- Cliente: GET /login.
-
-Cada usuario virtual realiza ambas peticiones y espera un segundo
-antes de repetirlas. Se mide la respuesta HTTP de esos endpoints.
-
-Antes de ejecutar las pruebas, comprobar que ambos servicios
-aparezcan en estado UP en Prometheus.
-
-Ejecutar desde la carpeta infraestructura.
-
-### Prueba base: un usuario durante 30 segundos
-
-```powershell
-docker run --rm -v "${PWD}/rendimiento:/pruebas" grafana/k6:2.4.0 run -e PERFIL=base --summary-mode=full --summary-export=/pruebas/resultado-base.json /pruebas/prueba-carga.js 2>&1 | Tee-Object -FilePath .\rendimiento\resultado-base.txt
-```
-
-### Prueba de carga: hasta cinco usuarios durante 90 segundos
-
-```powershell
-docker run --rm -v "${PWD}/rendimiento:/pruebas" grafana/k6:2.4.0 run -e PERFIL=carga --summary-mode=full --summary-export=/pruebas/resultado-carga.json /pruebas/prueba-carga.js 2>&1 | Tee-Object -FilePath .\rendimiento\resultado-carga.txt
-```
-
-Los objetivos del ensayo son un p95 inferior a 2000 ms y una tasa
-de errores inferior al 1 % para cada servicio.
-
-Los reportes originales se guardan en la carpeta `rendimiento`,
-en formatos JSON y TXT.
-
-El workflow incluye la validación de ambos escenarios mediante
-k6 inspect. Las pruebas de carga se ejecutan manualmente sobre
-los servicios del proyecto.
-
-## Infraestructura en Render
-
-El archivo render.yaml define el cliente, la API y PostgreSQL
-mediante Render Blueprints.
-
-Las aplicaciones usan Docker, la rama main y el plan gratuito.
-La API obtiene el usuario y la contraseña de PostgreSQL
-mediante referencias a la base de datos.
-
-Las siguientes variables se proporcionan desde Render:
-- API_BASE_URL: dirección pública HTTPS de la API.
-- DB_URL: dirección JDBC de PostgreSQL.
-- MONITORING_PASSWORD: contraseña de monitoreo de cada aplicación.
-
-Estas variables están marcadas con sync: false.
-Al incorporar los servicios existentes, se conservan sus valores.
-
-Antes de aplicar el Blueprint, se debe comprobar que Render
-vincule los tres recursos existentes y mantenga sus planes.
-
-## Trazas distribuidas locales
-
-La API y el cliente incluyen el agente OpenTelemetry Java 2.34.0.
-Docker Compose lo activa y configura el envío de trazas a Jaeger 2.23.0.
-
-Las trazas permiten seguir una petición desde el cliente hacia la API
-y sus operaciones en PostgreSQL. Esta configuración corresponde
-a las aplicaciones locales de Docker.
-
-### Iniciar y comprobar
-
-Desde la carpeta infraestructura, ejecutar:
-
-```powershell
-docker compose --env-file .env config --quiet
-docker compose --env-file .env up -d --build jaeger api cliente
-```
-
-1. Abrir http://localhost:8082/login.
-2. Iniciar sesión con un usuario local y abrir un proyecto.
-3. Esperar unos diez segundos.
-4. Abrir http://localhost:16686/search.
-5. Seleccionar gestor-cliente y pulsar Find Traces.
-6. Abrir una traza y comprobar las operaciones de gestor-cliente,
-   gestor-api y PostgreSQL.
-
-En una instalación nueva, registrar primero un usuario desde
-http://localhost:8082/register.
-
-### Resultado comprobado
-
-El archivo `trazas/resultado-trazas.json` conserva la exportación
-original de una ejecución: 11 trazas, 55 spans y siete trazas
-con operaciones del cliente, la API y PostgreSQL conectadas.
-Ningún span de esa exportación está marcado como error.
-
-Jaeger utiliza almacenamiento en memoria. Las trazas se pierden
-al reiniciar su contenedor; los resultados pueden exportarse
-mediante Download Results.
-
-## Trazas distribuidas en Render
-
-La API y el cliente publicados en Render utilizan OpenTelemetry
-Java Agent 2.34.0 y envían sus trazas a Grafana Cloud mediante OTLP
-sobre HTTPS.
-
-Los servicios se identifican como:
-
-- gestor-cliente-render
-- gestor-api-render
-
-### Configuración
-
-El archivo render.yaml define la activación del agente,
-los nombres de servicio, el receptor y la exportación de trazas.
-
-En Grafana Cloud se necesita una política con permiso traces:write
-y un token asociado. El asistente de OpenTelemetry genera el valor
-de OTEL_EXPORTER_OTLP_HEADERS usando ese token.
-
-Ese valor se proporciona de forma privada en Environment Variables
-de ambos servicios de Render. En el Blueprint se declara mediante
-sync: false.
-
-### Comprobar el recorrido
-
-1. Iniciar sesión en el cliente publicado y abrir un proyecto.
-2. En Grafana Cloud, abrir Explore y seleccionar la fuente Tempo.
-3. Ejecutar esta consulta en modo TraceQL:
+Para comprobar una traza, realizar una consulta o abrir un proyecto en la aplicación y ejecutar en Explore, modo TraceQL:
 
 ```traceql
 { resource.service.name = "gestor-cliente-render" }
 ```
 
-4. Abrir una traza y comprobar las operaciones conectadas del cliente,
-   la API y PostgreSQL.
+Abrir una traza y revisar las operaciones conectadas del cliente, la API y PostgreSQL. [`trazas/resultado-trazas-render.json`](trazas/resultado-trazas-render.json) conserva una exportación de `POST /actualizarProyecto` con siete spans, operaciones HTTP 200 y ningún span marcado como error.
 
-### Resultado comprobado
+## Pruebas automáticas de rendimiento
 
-El archivo trazas/resultado-trazas-render.json conserva una traza
-original de POST /actualizarProyecto con siete spans: dos del cliente
-y cinco de la API, incluida una consulta a PostgreSQL.
+[`rendimiento.yml`](.github/workflows/rendimiento.yml) comprueba la salud de ambos servicios y ejecuta k6 2.4.0 en GitHub Actions con [`rendimiento/prueba-carga.js`](rendimiento/prueba-carga.js).
 
-La petición duró 701,84 ms, sus operaciones HTTP respondieron 200
-y ningún span quedó marcado como error.
+| Perfil | Carga |
+|---|---|
+| Base | 1 usuario virtual durante 30 segundos. |
+| Carga | Aumento gradual hasta 5 usuarios virtuales durante 90 segundos. |
 
-Las trazas pueden conservarse mediante Export as JSON en Grafana Cloud.
+Cada recorrido abre inicio y login, consulta proyectos, tareas y comentarios desde el cliente y consulta proyectos directamente en la API. Deja un segundo entre operaciones y verifica HTTP 200 y el contenido esperado. La página de login se comprueba mediante HTTP; el ensayo no realiza autenticación ni ejecuta JavaScript del navegador.
+
+Se necesita al menos un proyecto existente con una tarea asociada; la lista de comentarios puede estar vacía. La preparación descubre los identificadores y las seis operaciones realizan consultas de lectura. Cada operación debe recibir solicitudes, tener p95 inferior a 2000 ms, menos de 1 % de fallos HTTP y más de 99 % de comprobaciones correctas.
+
+La ejecución comienza al integrar cambios en `main` de **infraestructura**. También puede iniciarse desde **Actions → Pruebas de rendimiento → Run workflow → main**. Mide la versión publicada en ese momento; no se activa por cada despliegue de los repositorios de las aplicaciones.
+
+Base y carga se ejecutan en orden. La carga se intenta aunque falle base, siempre que la preparación haya terminado correctamente. Los resultados disponibles se publican como un artefacto con cuatro archivos JSON/TXT durante siete días, incluso cuando una prueba falla. La concurrencia del workflow evita superponer sus ejecuciones.
+
+### Resultado de referencia del script ampliado
+
+[Ejecución automática del 29 de noviembre de 2026](https://github.com/IsaacCanoH/Ejercicio5Infraestructura/actions/runs/46312321034) · [Reportes conservados](rendimiento/resultados-ci/2026-11-29/)
+
+| Resultado | Base | Carga |
+|---|---:|---:|
+| Recorridos completos | 5 | 52 |
+| Solicitudes de las seis operaciones | 30 | 312 |
+| Comprobaciones correctas | 60/60 | 624/624 |
+| Fallos HTTP | 0 % | 0 % |
+| Mayor p95 entre las operaciones | 410.11 ms | 266.79 ms |
+
+Cada perfil incluye dos consultas adicionales de preparación: los totales de los reportes son 32 y 314 solicitudes. Los cuatro reportes ubicados directamente en `rendimiento/` corresponden al ensayo anterior de dos operaciones y se conservan como evidencia histórica; la referencia del script actual está en `rendimiento/resultados-ci/2026-11-29/`.
+
+## Comprobación de la demostración
+
+1. Mostrar el Blueprint, sus recursos y la aplicación funcionando en Render.
+2. Mostrar los checks de las aplicaciones y el análisis de CodeQL en GitHub.
+3. Ejecutar el workflow de rendimiento y descargar sus reportes.
+4. Abrir el tablero de Grafana Cloud y alternar API/Cliente; generar actividad para ver nuevos datos.
+5. Mostrar las reglas de alerta, su historial y los correos de la prueba controlada, con las consultas originales restauradas.
+6. Revisar una traza en Tempo y los registros de las aplicaciones en Render.
+
+## Referencias
+
+- [Render Blueprints](https://render.com/docs/infrastructure-as-code)
+- [Especificación y validación de render.yaml](https://render.com/docs/blueprint-spec)
+- [Grafana Cloud Metrics Endpoint](https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-infrastructure/integrations/integration-reference/integration-metrics-endpoint/)
+- [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/)
+- [Umbrales de k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/)

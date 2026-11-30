@@ -1,0 +1,409 @@
+{
+    "metrics": {
+        "http_req_failed{operacion:pagina_inicio}": {
+            "passes": 0,
+            "fails": 5,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "iterations": {
+            "count": 5,
+            "rate": 0.1439565267803816
+        },
+        "http_reqs": {
+            "count": 32,
+            "rate": 0.9213217713944423
+        },
+        "http_req_duration{operacion:comentarios_cliente}": {
+            "max": 469.654987,
+            "p(95)": 410.11012659999994,
+            "avg": 206.1147644,
+            "min": 123.816227,
+            "med": 141.299445,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "checks{operacion:tareas_cliente}": {
+            "passes": 10,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_duration{operacion:proyectos_api}": {
+            "avg": 101.79335,
+            "min": 83.207432,
+            "med": 104.647622,
+            "max": 111.068337,
+            "p(95)": 110.203827,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_waiting": {
+            "avg": 140.5629684375,
+            "min": 70.508946,
+            "med": 108.735059,
+            "max": 469.429256,
+            "p(95)": 250.67647409999995
+        },
+        "http_reqs{operacion:proyectos_api}": {
+            "count": 5,
+            "rate": 0.1439565267803816,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "http_req_failed{operacion:pagina_login}": {
+            "passes": 0,
+            "fails": 5,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 32,
+            "value": 0
+        },
+        "data_received": {
+            "count": 85366,
+            "rate": 2457.798573026811
+        },
+        "iteration_duration": {
+            "med": 6766.422367,
+            "max": 7228.743204,
+            "p(95)": 7162.046018,
+            "avg": 6854.1376832000005,
+            "min": 6655.31809
+        },
+        "http_req_duration{operacion:pagina_login}": {
+            "med": 95.169505,
+            "max": 210.063842,
+            "p(95)": 187.74658459999998,
+            "avg": 116.6361176,
+            "min": 86.26303,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_sending": {
+            "max": 0.194203,
+            "p(95)": 0.1875622,
+            "avg": 0.13883534375000003,
+            "min": 0.060894,
+            "med": 0.13941
+        },
+        "http_reqs{operacion:pagina_login}": {
+            "count": 5,
+            "rate": 0.1439565267803816,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "checks{operacion:proyectos_api}": {
+            "passes": 10,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_failed{operacion:tareas_cliente}": {
+            "passes": 0,
+            "fails": 5,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_blocked": {
+            "avg": 4.774761531250004,
+            "min": 0.00027,
+            "med": 0.0003005,
+            "max": 62.114852,
+            "p(95)": 43.95839804999998
+        },
+        "http_req_connecting": {
+            "max": 13.407338,
+            "p(95)": 10.282291249999998,
+            "avg": 1.06818840625,
+            "min": 0,
+            "med": 0
+        },
+        "checks{operacion:pagina_login}": {
+            "passes": 10,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_tls_handshaking": {
+            "max": 18.774743,
+            "p(95)": 15.532483549999997,
+            "avg": 1.5715414375,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_duration{operacion:tareas_cliente}": {
+            "p(95)": 179.3756478,
+            "avg": 159.21415280000002,
+            "min": 150.601609,
+            "med": 153.865681,
+            "max": 185.422478,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "vus": {
+            "max": 1,
+            "value": 1,
+            "min": 1
+        },
+        "http_reqs{operacion:comentarios_cliente}": {
+            "count": 5,
+            "rate": 0.1439565267803816,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "data_sent": {
+            "count": 7592,
+            "rate": 218.58359026333142
+        },
+        "http_reqs{operacion:pagina_inicio}": {
+            "rate": 0.1439565267803816,
+            "count": 5,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "http_req_receiving": {
+            "max": 36.829498,
+            "p(95)": 2.295205699999997,
+            "avg": 1.4217068125,
+            "min": 0.056145,
+            "med": 0.10866200000000001
+        },
+        "checks": {
+            "passes": 60,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_duration": {
+            "min": 70.943718,
+            "med": 110.309617,
+            "max": 469.654987,
+            "p(95)": 250.94426114999993,
+            "avg": 142.12351059375
+        },
+        "checks{operacion:pagina_inicio}": {
+            "fails": 0,
+            "passes": 10,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_reqs{operacion:tareas_cliente}": {
+            "count": 5,
+            "rate": 0.1439565267803816,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "http_req_failed{operacion:proyectos_cliente}": {
+            "fails": 5,
+            "passes": 0,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 110.309617,
+            "max": 469.654987,
+            "p(95)": 250.94426114999993,
+            "avg": 142.12351059375,
+            "min": 70.943718
+        },
+        "checks{operacion:comentarios_cliente}": {
+            "passes": 10,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "http_req_duration{operacion:proyectos_cliente}": {
+            "min": 103.987744,
+            "med": 154.254972,
+            "max": 212.271942,
+            "p(95)": 211.353452,
+            "avg": 157.5490094,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "vus_max": {
+            "max": 1,
+            "value": 1,
+            "min": 1
+        },
+        "http_req_failed{operacion:comentarios_cliente}": {
+            "fails": 5,
+            "passes": 0,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_failed{operacion:proyectos_api}": {
+            "passes": 0,
+            "fails": 5,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{operacion:pagina_inicio}": {
+            "avg": 88.7647512,
+            "min": 70.943718,
+            "med": 92.194612,
+            "max": 96.615797,
+            "p(95)": 95.9807492,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_reqs{operacion:proyectos_cliente}": {
+            "count": 5,
+            "rate": 0.1439565267803816,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "checks{operacion:proyectos_cliente}": {
+            "passes": 10,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        }
+    },
+    "setup_data": {
+        "pares": [
+            {
+                "idProyecto": 197,
+                "idTarea": 199
+            },
+            {
+                "idProyecto": 197,
+                "idTarea": 1348
+            },
+            {
+                "idProyecto": 197,
+                "idTarea": 1350
+            }
+        ]
+    },
+    "root_group": {
+        "groups": {},
+        "checks": {
+            "pagina_inicio: HTTP 200": {
+                "id": "f232a55476168adba948205c4cb42df8",
+                "passes": 5,
+                "fails": 0,
+                "name": "pagina_inicio: HTTP 200",
+                "path": "::pagina_inicio: HTTP 200"
+            },
+            "pagina_inicio: contenido correcto": {
+                "fails": 0,
+                "name": "pagina_inicio: contenido correcto",
+                "path": "::pagina_inicio: contenido correcto",
+                "id": "21d9af845f7e89cb0f4e5e2a0fc15ae0",
+                "passes": 5
+            },
+            "pagina_login: HTTP 200": {
+                "name": "pagina_login: HTTP 200",
+                "path": "::pagina_login: HTTP 200",
+                "id": "91a958b306218a4f0bfb1fc9355d1b7f",
+                "passes": 5,
+                "fails": 0
+            },
+            "pagina_login: contenido correcto": {
+                "name": "pagina_login: contenido correcto",
+                "path": "::pagina_login: contenido correcto",
+                "id": "64812643b75bf0d41f7cbb9b615061aa",
+                "passes": 5,
+                "fails": 0
+            },
+            "proyectos_cliente: HTTP 200": {
+                "name": "proyectos_cliente: HTTP 200",
+                "path": "::proyectos_cliente: HTTP 200",
+                "id": "be7839b507f7843f28b920c47fec6348",
+                "passes": 5,
+                "fails": 0
+            },
+            "proyectos_cliente: contenido correcto": {
+                "id": "ea7e1f3c20b619a5fea265a055bbbed4",
+                "passes": 5,
+                "fails": 0,
+                "name": "proyectos_cliente: contenido correcto",
+                "path": "::proyectos_cliente: contenido correcto"
+            },
+            "tareas_cliente: HTTP 200": {
+                "name": "tareas_cliente: HTTP 200",
+                "path": "::tareas_cliente: HTTP 200",
+                "id": "b80f5ad6e54040d39fb157d3d6f953cf",
+                "passes": 5,
+                "fails": 0
+            },
+            "tareas_cliente: contenido correcto": {
+                "name": "tareas_cliente: contenido correcto",
+                "path": "::tareas_cliente: contenido correcto",
+                "id": "43c3a070fcc6908aa68bc624167b48ec",
+                "passes": 5,
+                "fails": 0
+            },
+            "comentarios_cliente: HTTP 200": {
+                "path": "::comentarios_cliente: HTTP 200",
+                "id": "32213ff831ed8ffd6d16ab9a9a04c9fe",
+                "passes": 5,
+                "fails": 0,
+                "name": "comentarios_cliente: HTTP 200"
+            },
+            "comentarios_cliente: contenido correcto": {
+                "path": "::comentarios_cliente: contenido correcto",
+                "id": "d584c66fd090907a56dc41e75de14b49",
+                "passes": 5,
+                "fails": 0,
+                "name": "comentarios_cliente: contenido correcto"
+            },
+            "proyectos_api: HTTP 200": {
+                "passes": 5,
+                "fails": 0,
+                "name": "proyectos_api: HTTP 200",
+                "path": "::proyectos_api: HTTP 200",
+                "id": "3b269a7f4f808960d44b85b0f01b3086"
+            },
+            "proyectos_api: contenido correcto": {
+                "name": "proyectos_api: contenido correcto",
+                "path": "::proyectos_api: contenido correcto",
+                "id": "f44c0624212fdb416968bd19a363ebf2",
+                "passes": 5,
+                "fails": 0
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}

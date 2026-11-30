@@ -1,1 +1,5 @@
 *.sh text eol=lf
+
+# Conservar los reportes exportados, incluida la alineacion original de k6.
+rendimiento/resultados-ci/** -text
+rendimiento/resultados-ci/**/*.txt whitespace=-blank-at-eol
