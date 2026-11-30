@@ -3,7 +3,7 @@ groups:
     interval: 30s
     rules:
       - alert: MetricasAPINoDisponibles
-        expr: up{job="gestor_api_render"} == 0
+        expr: up{job="gestor_api_local"} == 0
         for: 2m
         labels:
           severity: warning
@@ -12,7 +12,7 @@ groups:
           description: "La consulta de métricas de la API ha fallado durante dos minutos."
 
       - alert: MetricasClienteNoDisponibles
-        expr: up{job="gestor_cliente_render"} == 0
+        expr: up{job="gestor_cliente_local"} == 0
         for: 2m
         labels:
           severity: warning

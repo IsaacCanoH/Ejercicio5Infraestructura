@@ -760,10 +760,10 @@
         "kind": "CustomVariable",
         "spec": {
           "name": "servicio",
-          "query": "API : gestor_api_render, Cliente : gestor_cliente_render",
+          "query": "API : gestor_api_local, Cliente : gestor_cliente_local",
           "current": {
             "text": "API",
-            "value": "gestor_api_render"
+            "value": "gestor_api_local"
           },
           "options": [],
           "multi": false,
