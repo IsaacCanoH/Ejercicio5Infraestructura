@@ -153,20 +153,3 @@ Base y carga se ejecutan en orden. La carga se intenta aunque falle base, siempr
 | Mayor p95 entre las operaciones | 410.11 ms | 266.79 ms |
 
 Cada perfil incluye dos consultas adicionales de preparación: los totales de los reportes son 32 y 314 solicitudes. Los cuatro reportes ubicados directamente en `rendimiento/` corresponden al ensayo anterior de dos operaciones y se conservan como evidencia histórica; la referencia del script actual está en `rendimiento/resultados-ci/2026-11-29/`.
-
-## Comprobación de la demostración
-
-1. Mostrar el Blueprint, sus recursos y la aplicación funcionando en Render.
-2. Mostrar los checks de las aplicaciones y el análisis de CodeQL en GitHub.
-3. Ejecutar el workflow de rendimiento y descargar sus reportes.
-4. Abrir el tablero de Grafana Cloud y alternar API/Cliente; generar actividad para ver nuevos datos.
-5. Mostrar las reglas de alerta, su historial y los correos de la prueba controlada, con las consultas originales restauradas.
-6. Revisar una traza en Tempo y los registros de las aplicaciones en Render.
-
-## Referencias
-
-- [Render Blueprints](https://render.com/docs/infrastructure-as-code)
-- [Especificación y validación de render.yaml](https://render.com/docs/blueprint-spec)
-- [Grafana Cloud Metrics Endpoint](https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-infrastructure/integrations/integration-reference/integration-metrics-endpoint/)
-- [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/)
-- [Umbrales de k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
