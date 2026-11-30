@@ -20,6 +20,8 @@ services:
     value: "-javaagent:/app/opentelemetry-javaagent.jar"
   - key: OTEL_SERVICE_NAME
     value: "gestor-cliente-render"
+  - key: OTEL_RESOURCE_ATTRIBUTES
+    value: "deployment.environment.name=demo-iac"  
   - key: OTEL_TRACES_EXPORTER
     value: "otlp"
   - key: OTEL_EXPORTER_OTLP_PROTOCOL
